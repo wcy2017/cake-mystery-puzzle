@@ -45,3 +45,12 @@ h1{font-size:22px;margin:0;text-align:center}
 #win-text{font-size:20px;margin:12px;line-height:1.5}
 #win-actions{display:flex;gap:16px;justify-content:center}
 .big{font-size:30px;padding:8px 24px}
+#stage.art.paint .cell{border:1px dashed rgba(93,64,55,.25)}
+#stage.art.paint .cell.edge-t{border-top:4px solid #5d4037}
+#stage.art.paint .cell.edge-b{border-bottom:4px solid #5d4037}
+#stage.art.paint .cell.edge-l{border-left:4px solid #5d4037}
+#stage.art.paint .cell.edge-r{border-right:4px solid #5d4037}
+#stage.art.paint .cell.room-K{background:conic-gradient(#fff6cf 25%,#ffe9a8 0 50%,#fff6cf 0 75%,#ffe9a8 0) 0 0/50% 50%}
+#stage.art.paint .cell.room-G{background:radial-gradient(circle at 30% 30%,#fff 0 7%,transparent 8%) 0 0/50% 50%,#dcebf7}
+#stage.art.paint .cell.room-L{background:linear-gradient(#e6bd86 0 88%,#c99560 88% 100%) 0 0/100% 25%}
+#stage.art.paint .cell.room-M{background:radial-gradient(circle,#d2bce8 0 14%,transparent 15%) 0 0/25% 25%,#ebdff7}

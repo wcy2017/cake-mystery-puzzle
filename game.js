@@ -41,6 +41,7 @@ const loadImg = (src) => new Promise((res) => {
 function applyArt() {
   const on = !!art.board;
   $("stage").classList.toggle("art", on);
+  $("stage").classList.toggle("paint", on && !!L.art.paint);
   $("stage").style.backgroundImage = on ? "url(" + art.board + ")" : "";
   $("board").style.inset = on ? (L.art.inset || 0) * 100 + "%" : "0";
 }
