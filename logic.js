@@ -25,7 +25,8 @@
     throw new Error("unknown clue type " + clue.type);
   }
 
-  const name = (L, id) => (id === "cake" ? "蛋糕" : L.characters.find((c) => c.id === id).name);
+  // The thing being searched for has the internal id "cake"; a level may rename it with L.item = { emoji, name }.
+  const name = (L, id) => (id === "cake" ? ((L.item && L.item.name) || "蛋糕") : L.characters.find((c) => c.id === id).name);
   function describe(L, c) {
     const w = name(L, c.who);
     switch (c.type) {
@@ -41,7 +42,7 @@
   }
 
   const REL = { beside: "🤝", below: "⬇️", above: "⬆️", leftOf: "⬅️", rightOf: "➡️", inRoom: "📍", notInRoom: "🚫" };
-  const emojiOf = (L, id) => (id === "cake" ? "🎂" : L.characters.find((c) => c.id === id).emoji);
+  const emojiOf = (L, id) => (id === "cake" ? ((L.item && L.item.emoji) || "🎂") : L.characters.find((c) => c.id === id).emoji);
   // Picture version of a clue (for children who cannot read yet): [who, relation, target]
   function icons(L, c) {
     const rel = REL[c.type];

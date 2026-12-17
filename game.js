@@ -6,7 +6,7 @@ let levels = [], li = 0, L = null, pos = {}, sel = null, marks = new Set(), mark
 let done = {}, autoSpeak = true, art = { board: null, sprites: {} }, artToken = 0;
 try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); done = s.done || {}; if (s.autoSpeak === false) autoSpeak = false; } catch (e) { /* ignore broken save */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ done, autoSpeak })); } catch (e) { /* storage unavailable */ } };
-const info = (id) => (id === "cake" ? { id: "cake", emoji: "🎂", name: "蛋糕" } : L.characters.find((c) => c.id === id));
+const info = (id) => (id === "cake" ? { id: "cake", emoji: (L.item && L.item.emoji) || "🎂", name: (L.item && L.item.name) || "蛋糕" } : L.characters.find((c) => c.id === id));
 const ids = () => Logic.entities(L);
 const animals = () => L.characters.map((c) => c.id);
 const occupant = (r, c) => ids().find((id) => pos[id] && pos[id][0] === r && pos[id][1] === c) || null;
@@ -160,7 +160,7 @@ function verify() {
   if (res.failed.length) { failed = new Set(res.failed); render(); say("红框里的线索还没有对上。"); return; }
   locked = true; done[L.id] = true; save();
   const thief = info(res.thief), room = L.roomNames[L.rooms[pos.cake[0]][pos.cake[1]]];
-  const text = "小偷是" + thief.name + "！它和蛋糕一起在" + room + "。";
+  const text = (L.culprit || "小偷") + "是" + thief.name + "！它和" + info("cake").name + "一起在" + room + "。";
   $("win-emoji").textContent = thief.emoji;
   $("win-text").textContent = text;
   $("btn-onward").hidden = levels.length < 2 || li === levels.length - 1;
