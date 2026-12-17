@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id), KEY = "cakeMystery.v1";
 const Logic = window.CakeLogic;
 let levels = [], li = 0, L = null, pos = {}, sel = null, marks = new Set(), markMode = false, locked = false, failed = new Set();
-let done = {}, autoSpeak = true;
+let done = {}, autoSpeak = true, art = { board: null, sprites: {} }, artToken = 0;
 try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); done = s.done || {}; if (s.autoSpeak === false) autoSpeak = false; } catch (e) { /* ignore broken save */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ done, autoSpeak })); } catch (e) { /* storage unavailable */ } };
 const info = (id) => (id === "cake" ? { id: "cake", emoji: "🎂", name: "蛋糕" } : L.characters.find((c) => c.id === id));
@@ -33,6 +33,29 @@ const readAll = () => {
   if (!speak(parts)) $("msg").textContent = "这台设备不支持朗读。";
 };
 
+// Optional artwork (L.art). Missing or broken images fall back to colours and emoji.
+const loadImg = (src) => new Promise((res) => {
+  if (typeof Image === "undefined" || !src) { res(null); return; }
+  const im = new Image(); im.onload = () => res(src); im.onerror = () => res(null); im.src = src;
+});
+function applyArt() {
+  const on = !!art.board;
+  $("stage").classList.toggle("art", on);
+  $("stage").style.backgroundImage = on ? "url(" + art.board + ")" : "";
+  $("board").style.inset = on ? (L.art.inset || 0) * 100 + "%" : "0";
+}
+function loadArt() {
+  const token = ++artToken, a = L.art;
+  art = { board: null, sprites: {} }; applyArt();
+  if (!a) return;
+  const names = Object.keys(a.sprites || {});
+  Promise.all([loadImg(a.board)].concat(names.map((n) => loadImg(a.sprites[n])))).then((r) => {
+    if (token !== artToken) return;
+    art.board = r[0]; names.forEach((n, i) => { if (r[i + 1]) art.sprites[n] = r[i + 1]; });
+    applyArt(); render();
+  });
+}
+
 function loadLevel(i) {
   li = Math.max(0, Math.min(levels.length - 1, i)); L = levels[li];
   pos = {}; ids().forEach((id) => { pos[id] = null; });
@@ -53,7 +76,7 @@ function loadLevel(i) {
     list.appendChild(item);
   });
   $("win").classList.add("hidden"); say("", false);
-  buildBoard(); render(); renderSound();
+  buildBoard(); render(); renderSound(); loadArt();
 }
 
 function buildBoard() {
@@ -88,7 +111,12 @@ function render() {
     d.classList.toggle("object", !!obj);
     d.classList.toggle("conflict", !!who && bad.has(who));
     d.classList.toggle("target", sel !== null && !obj && !who && !markMode);
-    if (obj) d.textContent = obj.emoji;
+    if (obj && art.sprites[obj.id]) {
+      const im = document.createElement("img");
+      im.src = art.sprites[obj.id]; im.alt = obj.name;
+      if (L.art.multiply) im.className = "mul";
+      d.appendChild(im);
+    } else if (obj) d.textContent = obj.emoji;
     else if (who) d.textContent = info(who).emoji;
     else if (marks.has(i)) { const x = document.createElement("span"); x.className = "x"; x.textContent = "✖"; d.appendChild(x); }
     d.setAttribute("aria-label", (r + 1) + "行" + "ABCDEFGH"[c] + "列" + (obj ? obj.name : who ? info(who).name : ""));
