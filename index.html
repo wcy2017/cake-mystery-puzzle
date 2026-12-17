@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>谁偷了蛋糕？</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <header id="head">
+    <button id="prev" class="round" aria-label="上一关">◀</button>
+    <h1 id="title"></h1>
+    <button id="next" class="round" aria-label="下一关">▶</button>
+  </header>
+  <p id="story"></p>
+  <div id="board"></div>
+  <div id="tray"></div>
+  <div id="tools">
+    <button id="btn-mark" aria-pressed="false">✖ 划掉格子</button>
+    <button id="btn-reset">↺ 重来</button>
+  </div>
+  <ul id="clues"></ul>
+  <p id="msg" aria-live="polite"></p>
+  <div id="win" class="hidden">
+    <div id="win-box">
+      <div id="win-emoji">🎉</div>
+      <div id="win-text"></div>
+      <div id="win-actions">
+        <button id="btn-again" class="big" aria-label="再玩一次">↺</button>
+        <button id="btn-onward" class="big" aria-label="下一关">▶️</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

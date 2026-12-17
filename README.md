@@ -1,2 +1,49 @@
-# cake-mystery-puzzle
-Kids' cake mystery logic puzzle: place animals on a floor plan using clues
+# 谁偷了蛋糕？ (Cake Mystery)
+
+一个面向儿童的"摆放角色 + 线索推理"小游戏，独立于动物数独项目。
+
+## 玩法
+
+- 盘面是一幅房子平面图，被分成几个房间。有物品的格子不能放东西。
+- 小动物和蛋糕共 N 个角色，**每行每列各有一个**。
+- 线索写在下面的卡片里，必须全部成立。
+- 和蛋糕在同一个房间里，**恰好有一只**小动物，它就是小偷。
+- "紧挨着"指上下左右相邻且在同一个房间；"上面/下面/左边/右边"指行号或列号更小或更大，不要求相邻。
+
+## 目前状态
+
+- 1 个 4x4 示范关卡（`levels.json`）。
+- 页面在 Node 假 DOM 中模拟过一遍点击流程；**尚未在真实浏览器、手机或平板上测试**。
+- 没有排行榜、账号或服务器，通关记录只保存在本机浏览器。
+
+## 运行
+
+```
+python -m http.server 8000
+```
+
+打开 http://localhost:8000/
+
+## 检查关卡
+
+每增加关卡后运行：
+
+```
+node tools/validate.js
+```
+
+脚本会检查：结构是否正确、声明的答案是否合法、是否**恰好有一个解**、是否有多余线索。穷举方式适合约 6x6 以内的盘面，更大的盘面需要改用更快的求解方法。
+
+## 增加关卡
+
+在 `levels.json` 的 `levels` 数组里追加一项，字段说明：
+
+- `size`：盘面边长 N，角色数必须为 N（N-1 个动物 + 蛋糕）。
+- `rooms`：N 行字符串，每个字母代表一个房间，`roomNames` 给出名称。
+- `objects`：物品及其格子 `[行, 列]`（从 0 开始）。
+- `clues`：支持 `inRoom`、`notInRoom`、`beside`、`below`、`above`、`leftOf`、`rightOf`。
+- `solution`：每个角色的 `[行, 列]`。
+
+## 发布到 GitHub Pages
+
+Settings -> Pages -> Source: Deploy from a branch -> Branch: main, folder: / (root)。
