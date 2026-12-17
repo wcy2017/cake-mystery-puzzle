@@ -25,7 +25,7 @@ h1{font-size:22px;margin:0;text-align:center}
 .cell .x{position:absolute;font-size:clamp(20px,7vw,34px);color:#c62828;opacity:.75}
 .shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-#tray{display:flex;justify-content:center;gap:12px;margin:16px 0 8px}
+#tray{display:flex;justify-content:center;gap:12px;margin:16px 0 8px;flex-wrap:wrap}
 .chip{width:64px;height:64px;font-size:34px;padding:0;border-radius:18px}
 .chip.sel{background:#b3e5fc;outline:3px solid #0288d1}
 .chip.placed{opacity:.45}
@@ -54,3 +54,4 @@ h1{font-size:22px;margin:0;text-align:center}
 #stage.art.paint .cell.room-G{background:radial-gradient(circle at 30% 30%,#fff 0 7%,transparent 8%) 0 0/50% 50%,#dcebf7}
 #stage.art.paint .cell.room-L{background:linear-gradient(#e6bd86 0 88%,#c99560 88% 100%) 0 0/100% 25%}
 #stage.art.paint .cell.room-M{background:radial-gradient(circle,#d2bce8 0 14%,transparent 15%) 0 0/25% 25%,#ebdff7}
+#stage.art.paint .cell.room-P{background:radial-gradient(circle at 70% 70%,#e8c98a 0 6%,transparent 7%) 0 0/50% 50%,#f6e3b4}
