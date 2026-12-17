@@ -7,6 +7,7 @@
   // "Beside" = share an edge AND sit in the same room.
   const beside = (L, a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1 && at(L, a) === at(L, b);
   const entities = (L) => [...L.characters.map((c) => c.id), "cake"];
+  const fixedPos = (L) => ({ cake: L.cake });
 
   // true / false, or null when a needed entity is not placed yet
   function clueHolds(L, clue, pos) {
@@ -39,6 +40,16 @@
     return "";
   }
 
+  const REL = { beside: "🤝", below: "⬇️", above: "⬆️", leftOf: "⬅️", rightOf: "➡️", inRoom: "📍", notInRoom: "🚫" };
+  const emojiOf = (L, id) => (id === "cake" ? "🎂" : L.characters.find((c) => c.id === id).emoji);
+  // Picture version of a clue (for children who cannot read yet): [who, relation, target]
+  function icons(L, c) {
+    const rel = REL[c.type];
+    if (c.type === "beside") return [emojiOf(L, c.who), rel, L.objects.find((o) => o.id === c.object).emoji];
+    if (c.type === "inRoom" || c.type === "notInRoom") return [emojiOf(L, c.who), rel, (L.roomEmoji && L.roomEmoji[c.room]) || L.roomNames[c.room]];
+    return [emojiOf(L, c.who), rel, emojiOf(L, c.target)];
+  }
+
   const animalsInCakeRoom = (L, pos) =>
     L.characters.map((c) => c.id).filter((id) => pos[id] && pos.cake && at(L, pos[id]) === at(L, pos.cake));
 
@@ -54,9 +65,8 @@
     (clues || L.clues).forEach((c, i) => { if (clueHolds(L, c, pos) === false) failed.push(i); });
     const complete = placed.length === ids.length;
     const inRoom = complete ? animalsInCakeRoom(L, pos) : [];
-    const roomOk = complete ? inRoom.length === 1 : null;
-    const solved = complete && !rowCol.size && !blockedIds.length && !failed.length && roomOk === true;
-    return { complete, rowCol: [...rowCol], blocked: blockedIds, failed, roomOk, thief: solved ? inRoom[0] : null, solved };
+    const solved = complete && !rowCol.size && !blockedIds.length && !failed.length;
+    return { complete, rowCol: [...rowCol], blocked: blockedIds, failed, thief: solved && inRoom.length === 1 ? inRoom[0] : null, solved };
   }
 
   function permutations(n) {
@@ -72,12 +82,13 @@
     for (const rows of perms) for (const cols of perms) {
       const pos = {};
       ids.forEach((id, i) => { pos[id] = [rows[i], cols[i]]; });
+      if (pos.cake[0] !== L.cake[0] || pos.cake[1] !== L.cake[1]) continue;
       if (check(L, pos, clues || L.clues).solved) out.push(pos);
     }
     return out;
   }
 
-  const api = { clueHolds, describe, check, solveAll, entities, isBlocked, name };
+  const api = { icons, fixedPos, clueHolds, describe, check, solveAll, entities, isBlocked, name };
   root.CakeLogic = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

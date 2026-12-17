@@ -3,29 +3,57 @@
 const $ = (id) => document.getElementById(id), KEY = "cakeMystery.v1";
 const Logic = window.CakeLogic;
 let levels = [], li = 0, L = null, pos = {}, sel = null, marks = new Set(), markMode = false, locked = false, failed = new Set();
-let done = {};
-try { done = (JSON.parse(localStorage.getItem(KEY) || "{}").done) || {}; } catch (e) { /* ignore broken save */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ done })); } catch (e) { /* storage unavailable */ } };
+let done = {}, autoSpeak = true;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); done = s.done || {}; if (s.autoSpeak === false) autoSpeak = false; } catch (e) { /* ignore broken save */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ done, autoSpeak })); } catch (e) { /* storage unavailable */ } };
 const info = (id) => (id === "cake" ? { id: "cake", emoji: "🎂", name: "蛋糕" } : L.characters.find((c) => c.id === id));
 const ids = () => Logic.entities(L);
+const animals = () => L.characters.map((c) => c.id);
 const occupant = (r, c) => ids().find((id) => pos[id] && pos[id][0] === r && pos[id][1] === c) || null;
-const say = (t) => { $("msg").textContent = t || ""; };
+
+// Read-aloud (Web Speech API). Voices depend on the device; some have no Chinese voice.
+const canSpeak = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+function speak(parts) {
+  if (!canSpeak()) return false;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const voice = (synth.getVoices() || []).find((v) => /^zh/i.test(v.lang));
+  [].concat(parts).forEach((t) => {
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = voice ? voice.lang : "zh-CN"; if (voice) u.voice = voice;
+    u.rate = 0.85; u.pitch = 1.1;
+    synth.speak(u);
+  });
+  return true;
+}
+const say = (t, aloud) => { $("msg").textContent = t || ""; if (t && aloud !== false && autoSpeak) speak(t); };
+const clueText = (c) => Logic.describe(L, c);
+const readAll = () => {
+  const parts = [L.story].concat(L.clues.map((c, i) => "线索" + (i + 1) + "，" + clueText(c)));
+  if (!speak(parts)) $("msg").textContent = "这台设备不支持朗读。";
+};
 
 function loadLevel(i) {
   li = Math.max(0, Math.min(levels.length - 1, i)); L = levels[li];
   pos = {}; ids().forEach((id) => { pos[id] = null; });
+  pos.cake = L.cake.slice();
   sel = null; marks = new Set(); markMode = false; locked = false; failed = new Set();
+  if (canSpeak()) window.speechSynthesis.cancel();
   $("title").textContent = (done[L.id] ? "✓ " : "") + (li + 1) + ". " + L.title;
   $("story").textContent = L.story;
   $("prev").hidden = $("next").hidden = levels.length < 2;
   const list = $("clues"); list.replaceChildren();
   L.clues.forEach((c) => {
-    const li_ = document.createElement("li");
-    li_.textContent = info(c.who).emoji + " " + Logic.describe(L, c);
-    list.appendChild(li_);
+    const item = document.createElement("li"), pics = document.createElement("span"), txt = document.createElement("span"), btn = document.createElement("button");
+    pics.className = "pics"; pics.textContent = Logic.icons(L, c).join(" ");
+    txt.className = "ctext"; txt.textContent = clueText(c);
+    btn.className = "say"; btn.textContent = "🔊"; btn.setAttribute("aria-label", "朗读：" + clueText(c));
+    btn.onclick = () => { if (!speak(clueText(c))) $("msg").textContent = "这台设备不支持朗读。"; };
+    item.append(pics, txt, btn);
+    list.appendChild(item);
   });
-  $("win").classList.add("hidden"); say("");
-  buildBoard(); render();
+  $("win").classList.add("hidden"); say("", false);
+  buildBoard(); render(); renderSound();
 }
 
 function buildBoard() {
@@ -44,7 +72,7 @@ function buildBoard() {
     b.appendChild(d);
   }
   const t = $("tray"); t.replaceChildren();
-  ids().forEach((id) => {
+  animals().forEach((id) => {
     const k = document.createElement("button");
     k.className = "chip"; k.textContent = info(id).emoji; k.setAttribute("aria-label", info(id).name);
     k.onclick = () => onChip(id);
@@ -66,17 +94,22 @@ function render() {
     d.setAttribute("aria-label", (r + 1) + "行" + "ABCDEFGH"[c] + "列" + (obj ? obj.name : who ? info(who).name : ""));
   });
   [...$("tray").children].forEach((k, i) => {
-    const id = ids()[i];
+    const id = animals()[i];
     k.classList.toggle("sel", sel === id); k.classList.toggle("placed", !!pos[id]);
   });
-  [...$("clues").children].forEach((li_, i) => li_.classList.toggle("bad", failed.has(i)));
+  [...$("clues").children].forEach((item, i) => item.classList.toggle("bad", failed.has(i)));
   $("btn-mark").setAttribute("aria-pressed", String(markMode));
+}
+
+function renderSound() {
+  $("btn-auto").textContent = autoSpeak ? "🔔 自动提示：开" : "🔕 自动提示：关";
+  $("btn-auto").setAttribute("aria-pressed", String(autoSpeak));
 }
 
 function onChip(id) {
   if (locked) return;
   if (sel === id) sel = null; else { sel = id; pos[id] = null; markMode = false; }
-  failed = new Set(); say(""); render();
+  failed = new Set(); say("", false); render();
 }
 
 function onCell(r, c) {
@@ -85,11 +118,11 @@ function onCell(r, c) {
   if (L.objects.some((o) => o.at[0] === r && o.at[1] === c)) { cell.classList.remove("shake"); void cell.offsetWidth; cell.classList.add("shake"); say("这里有东西，不能放。"); return; }
   const who = occupant(r, c);
   if (markMode) { if (!who) { if (marks.has(i)) marks.delete(i); else marks.add(i); } render(); return; }
-  failed = new Set(); say("");
+  failed = new Set(); say("", false);
   if (sel) {
     if (who) { say("这个格子已经有人了。"); return; }
     pos[sel] = [r, c]; marks.delete(i); sel = null; render(); verify();
-  } else if (who) { sel = who; pos[who] = null; render(); }
+  } else if (who && who !== "cake") { sel = who; pos[who] = null; render(); }
 }
 
 function verify() {
@@ -97,14 +130,15 @@ function verify() {
   if (!res.complete) return;
   if (res.rowCol.length) { say("有两个角色在同一行或同一列啦。"); return; }
   if (res.failed.length) { failed = new Set(res.failed); render(); say("红框里的线索还没有对上。"); return; }
-  if (!res.roomOk) { say("和蛋糕在同一个房间的，必须恰好有一只小动物。"); return; }
   locked = true; done[L.id] = true; save();
-  const thief = info(res.thief);
+  const thief = info(res.thief), room = L.roomNames[L.rooms[pos.cake[0]][pos.cake[1]]];
+  const text = "小偷是" + thief.name + "！它和蛋糕一起在" + room + "。";
   $("win-emoji").textContent = thief.emoji;
-  $("win-text").textContent = "小偷是" + thief.name + "！蛋糕原来在" + L.roomNames[L.rooms[pos.cake[0]][pos.cake[1]]] + "，只有它在那里。";
+  $("win-text").textContent = text;
   $("btn-onward").hidden = levels.length < 2 || li === levels.length - 1;
   $("win").classList.remove("hidden");
   $("title").textContent = "✓ " + (li + 1) + ". " + L.title;
+  if (autoSpeak) speak(text);
 }
 
 $("btn-mark").onclick = () => { if (locked) return; markMode = !markMode; sel = null; render(); };
@@ -113,6 +147,10 @@ $("btn-again").onclick = () => loadLevel(li);
 $("btn-onward").onclick = () => loadLevel(li + 1);
 $("prev").onclick = () => loadLevel(li - 1);
 $("next").onclick = () => loadLevel(li + 1);
+$("btn-read").onclick = readAll;
+$("btn-auto").onclick = () => { autoSpeak = !autoSpeak; if (!autoSpeak && canSpeak()) window.speechSynthesis.cancel(); save(); renderSound(); };
+if (canSpeak()) window.speechSynthesis.getVoices();
+else $("btn-read").hidden = true;
 
 fetch("levels.json").then((r) => { if (!r.ok) throw Error("load"); return r.json(); })
   .then((d) => { levels = d.levels; loadLevel(0); })
